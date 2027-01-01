@@ -17,6 +17,29 @@ class LithuanianDateCard extends HTMLElement {
     };
   }
 
+  // Supported MDI icons and locally embedded SVGs for animals missing from MDI.
+  static get CHINESE_ZODIAC_ICONS() {
+    const rabbit = { mdi: 'mdi:rabbit' };
+    const goat = { svg: 'M8 8C5 6 4 3 6 1.8C6 4 8 4.5 10 6M16 8C19 6 20 3 18 1.8C18 4 16 4.5 14 6M8 8Q12 5 16 8L15 14L13.5 16H10.5L9 14ZM8 8L3 7L4 10L8.5 11M16 8L21 7L20 10L15.5 11M10.5 16L10.7 19L12 22L13.3 19L13.5 16M10 10.5h.2M13.8 10.5h.2M11 14h2' };
+    const cow = { mdi: 'mdi:cow' };
+    const rat = { mdi: 'mdi:rodent' };
+    const pig = { mdi: 'mdi:pig' };
+    return {
+      'žiurkė': rat, 'pelė': rat,
+      'jautis': cow, 'bulius': cow, 'karvė': cow,
+      'tigras': { svg: 'M6 7C1 7 1 2 5 3L8 5Q12 3.5 16 5L19 3C23 2 23 7 18 7Q21 10 20 15Q19 21 12 22Q5 21 4 15Q3 10 6 7ZM9 6l1 3M15 6l-1 3M12 5v4M5 11l3 2M19 11l-3 2M5 15l3 1M19 15l-3 1M9 10h.2M14.8 10h.2M10.5 14h3L12 16ZM12 16v2M12 18l-3 1M12 18l3 1' },
+      'triušis': rabbit, 'kiškis': rabbit,
+      'drakonas': { svg: 'M5 21V15L2 12L6 10L7 6L10 7L10 2L15 6L19 3L18 8L22 11L21 15H15L12 18L16 21M7 6L5 3M6 10L3 9M12 10l.3.2M19 12h.2M15 15L17 17M8 15l2 3M5 21h2' },
+      'gyvatė': { mdi: 'mdi:snake' },
+      'arklys': { mdi: 'mdi:horse' },
+      'ožka': goat, 'ožys': goat, 'avis': goat, 'avinas': goat,
+      'beždžionė': { svg: 'M6 9C1 5 0 15 5 15M18 9C23 5 24 15 19 15M5 11C5 4 19 4 19 11V15Q19 21 12 22Q5 21 5 15ZM8 12Q8 8 12 11Q16 8 16 12L17 16Q17 19 12 19Q7 19 7 16ZM9.5 13h.2M14.3 13h.2M10 17Q12 18 14 17M10 5L12 2L14 5' },
+      'gaidys': { svg: 'M8 8L6 5Q5 2 8 3L10 5Q9 1 12 2L14 5Q16 2 17 5L16 8Q19 9 19 12L22 14L19 15Q20 18 17 18L16 16L13 16L10 21H3Q6 17 6 13Q6 10 8 8ZM16 11h.2M19 12v3M5 17Q8 18 10 16' },
+      'šuo': { mdi: 'mdi:dog' },
+      'kiaulė': pig, 'šernas': pig
+    };
+  }
+
   set hass(hass) {
     if (!this.content) {
       this.innerHTML = `
@@ -162,6 +185,21 @@ class LithuanianDateCard extends HTMLElement {
               color: rgba(255, 255, 255, 0.8);
             }
 
+            .chinese-zodiac-icon {
+              width: 24px;
+              height: 24px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              flex-shrink: 0;
+            }
+
+            .chinese-zodiac-icon svg {
+              width: 24px;
+              height: 24px;
+              color: inherit;
+            }
+
             .moon-phase {
               white-space: nowrap;
             }
@@ -212,7 +250,12 @@ class LithuanianDateCard extends HTMLElement {
                 <span class="zodiac-sign"></span>
               </div>
               <div class="chinese-zodiac">
-                <ha-icon icon="mdi:dragon"></ha-icon>
+                <span class="chinese-zodiac-icon" aria-hidden="true">
+                  <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display: none">
+                    <path></path>
+                  </svg>
+                </span>
                 <span class="chinese-zodiac-sign"></span>
               </div>
             </div>
@@ -255,30 +298,26 @@ class LithuanianDateCard extends HTMLElement {
       zodiacSign.textContent = currentZodiac;
       zodiacIcon.setAttribute('icon', LithuanianDateCard.ZODIAC_ICONS[currentZodiac] || 'mdi:zodiac-capricorn');
 
-      // Update Chinese zodiac
+      // Update Chinese zodiac using local icons; no external image request is needed.
       const chineseZodiacSign = this.querySelector('.chinese-zodiac-sign');
-      const chineseZodiacIcon = this.querySelector('.chinese-zodiac ha-icon');
-      const currentChineseZodiac = attributes.kinu_zodiakas || 'Drakonas';
+      const chineseZodiacIcon = this.querySelector('.chinese-zodiac-icon ha-icon');
+      const chineseZodiacSvg = this.querySelector('.chinese-zodiac-icon svg');
+      const currentChineseZodiac = String(attributes.kinu_zodiakas || '').trim() || 'Nerasta';
       chineseZodiacSign.textContent = currentChineseZodiac;
-      
-      // Set Chinese zodiac icon based on the sign
-      let chineseZodiacIconName = 'mdi:dragon';
-      switch(currentChineseZodiac.toLowerCase()) {
-        case 'žiurkė': chineseZodiacIconName = 'mdi:rat'; break;
-        case 'jautis': chineseZodiacIconName = 'mdi:cow'; break;
-        case 'tigras': chineseZodiacIconName = 'mdi:tiger'; break;
-        case 'triušis': 
-        case 'kiškis': chineseZodiacIconName = 'mdi:rabbit'; break;
-        case 'drakonas': chineseZodiacIconName = 'mdi:dragon'; break;
-        case 'gyvatė': chineseZodiacIconName = 'mdi:snake'; break;
-        case 'arklys': chineseZodiacIconName = 'mdi:horse'; break;
-        case 'ožka': chineseZodiacIconName = 'mdi:goat'; break;
-        case 'beždžionė': chineseZodiacIconName = 'mdi:monkey'; break;
-        case 'gaidys': chineseZodiacIconName = 'mdi:rooster'; break;
-        case 'šuo': chineseZodiacIconName = 'mdi:dog'; break;
-        case 'kiaulė': chineseZodiacIconName = 'mdi:pig'; break;
+      const zodiacKey = currentChineseZodiac.toLocaleLowerCase('lt-LT').normalize('NFC');
+      const icons = LithuanianDateCard.CHINESE_ZODIAC_ICONS;
+      const animalIcon = Object.prototype.hasOwnProperty.call(icons, zodiacKey)
+        ? icons[zodiacKey] : { mdi: 'mdi:help-circle-outline' };
+
+      if (animalIcon.svg) {
+        chineseZodiacSvg.querySelector('path').setAttribute('d', animalIcon.svg);
+        chineseZodiacSvg.style.display = 'block';
+        chineseZodiacIcon.style.display = 'none';
+      } else {
+        chineseZodiacIcon.setAttribute('icon', animalIcon.mdi);
+        chineseZodiacIcon.style.display = '';
+        chineseZodiacSvg.style.display = 'none';
       }
-      chineseZodiacIcon.setAttribute('icon', chineseZodiacIconName);
 
       // Update moon phase icon and text
       const moonIcon = this.querySelector('.moon-info ha-icon');
